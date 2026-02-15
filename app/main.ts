@@ -145,7 +145,9 @@ async function handleResponse(response: OpenAI.Chat.Completions.ChatCompletion, 
 		}
 		else if (name === "Bash") {
 			const command: string[] = JSON.parse(func.arguments).command.split(' ')
+			console.error("### START ###")
 			console.error(command)
+			console.error("###  END  ###")
 
 			const proc = Bun.spawn(command)
 			if (proc.exitCode == 0) {
