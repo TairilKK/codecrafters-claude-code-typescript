@@ -22,6 +22,34 @@ function getReadTool(): ChatCompletionTool {
 	}
 }
 
+function getWriteTool(): ChatCompletionTool {
+	return {
+		type: "function",
+		function: {
+			name: "Write",
+			description: "Write content to a file",
+			parameters: {
+				type: "object",
+				required: ["file_path", "content"],
+				properties: {
+					file_path: {
+						type: "string",
+						description: "The path of the file to write to"
+					},
+					content: {
+						type: "string",
+						description: "The content to write to the file"
+					}
+				}
+			}
+		}
+	}
+}
+
+function getTools(): ChatCompletionTool[] {
+	return [getReadTool(), getWriteTool()]
+}
+
 async function main() {
 	const [, , flag, prompt] = process.argv;
 	const apiKey = process.env.OPENROUTER_API_KEY;
@@ -46,7 +74,7 @@ async function main() {
 		const response = await client.chat.completions.create({
 			model: "anthropic/claude-haiku-4.5",
 			messages: messages,
-			tools: [getReadTool()]
+			tools: getTools()
 		});
 		const shouldStop = await handleResponse(response, messages)
 		if (shouldStop === true) {
@@ -80,14 +108,29 @@ async function handleResponse(response: ChatCompletion, messages: ChatCompletion
 			return true;
 		}
 
-		const file_path = JSON.parse(func.arguments).file_path
-		const content = await Bun.file(file_path).text()
+		if (func.name === "Read") {
+			const file_path = JSON.parse(func.arguments).file_path
+			const content = await Bun.file(file_path).text()
 
-		messages.push({
-			role: "tool",
-			tool_call_id: tool_call.id,
-			content: content,
-		});
+			messages.push({
+				role: "tool",
+				tool_call_id: tool_call.id,
+				content: content,
+			})
+
+		}
+		else if (func.name === "Write") {
+			const file_path = JSON.parse(func.arguments).file_path
+			const content = JSON.parse(func.arguments).content
+			await Bun.file(file_path).write(content)
+
+			messages.push({
+				role: "tool",
+				tool_call_id: tool_call.id,
+				content: content,
+			})
+
+		}
 	}
 
 	return false
