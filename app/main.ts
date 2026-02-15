@@ -145,11 +145,10 @@ async function handleResponse(response: OpenAI.Chat.Completions.ChatCompletion, 
 		}
 		else if (name === "Bash") {
 			const command: string = JSON.parse(func.arguments).command
-			console.error(command)
-
 			const proc = Bun.spawn(command.split(' '), {
 				stdout: "pipe",
 			})
+
 			await proc.exited
 
 			if (proc.exitCode == 0) {
