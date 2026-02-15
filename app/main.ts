@@ -152,10 +152,21 @@ async function handleResponse(response: OpenAI.Chat.Completions.ChatCompletion, 
 			const proc = Bun.spawn(command)
 			if (proc.exitCode == 0) {
 				const out = await new Response(proc.stdout).text();
-				console.log(out)
+				// console.log(out)
+				messages.push({
+					role: "tool",
+					tool_call_id: tool_call.id,
+					content: out,
+				})
 			} else {
 				const err = await new Response(proc.stderr).text();
-				console.log(err)
+				// console.log(err)
+
+				messages.push({
+					role: "tool",
+					tool_call_id: tool_call.id,
+					content: err,
+				})
 			}
 		}
 	}
