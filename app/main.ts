@@ -49,7 +49,26 @@ async function main() {
 		throw new Error("no choices in response");
 	}
 
-	console.log(response.choices[0].message.content);
+	const tool_calls = response.choices[0].message.tool_calls;
+	if (!tool_calls || tool_calls.length === 0) {
+		console.log(response.choices[0].message.content);
+		return
+	}
+
+	const func = tool_calls[0].function;
+	if (!func) {
+		console.log(response.choices[0].message.content);
+		return
+	}
+
+	const file_path = JSON.parse(func.arguments).file_path
+
+	Bun.file(file_path).text().then(content => {
+		console.log(content)
+	}).catch(_ => {
+		console.log(response.choices[0].message.content);
+	})
+
 }
 
 main();
