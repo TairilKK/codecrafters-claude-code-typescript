@@ -144,15 +144,16 @@ async function handleResponse(response: OpenAI.Chat.Completions.ChatCompletion, 
 
 		}
 		else if (name === "Bash") {
-			const command: string[] = JSON.parse(func.arguments).command.split(' ')
-			console.error("### START ###")
+			const command: string = JSON.parse(func.arguments).command
 			console.error(command)
-			console.error("###  END  ###")
 
-			const proc = Bun.spawn(command)
+			const proc = Bun.spawn(command.split(' '), {
+				stdout: "pipe",
+			})
+			await proc.exited
+
 			if (proc.exitCode == 0) {
 				const out = await new Response(proc.stdout).text();
-				// console.log(out)
 				messages.push({
 					role: "tool",
 					tool_call_id: tool_call.id,
@@ -160,8 +161,6 @@ async function handleResponse(response: OpenAI.Chat.Completions.ChatCompletion, 
 				})
 			} else {
 				const err = await new Response(proc.stderr).text();
-				// console.log(err)
-
 				messages.push({
 					role: "tool",
 					tool_call_id: tool_call.id,
